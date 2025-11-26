@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>船舶组立目标检测平台</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <!-- 导航栏 -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-brand">
+                <i class="fas fa-ship"></i>
+                <span>船舶组立检测平台</span>
+            </div>
+            <div class="nav-menu">
+                <a href="#image" class="nav-link active" data-tab="image">
+                    <i class="fas fa-image"></i> 图像检测
+                </a>
+                <a href="#video" class="nav-link" data-tab="video">
+                    <i class="fas fa-video"></i> 视频检测
+                </a>
+                <a href="#realtime" class="nav-link" data-tab="realtime">
+                    <i class="fas fa-camera"></i> 实时检测
+                </a>
+                <a href="#settings" class="nav-link" data-tab="settings">
+                    <i class="fas fa-cog"></i> 设置
+                </a>
+            </div>
+            <div class="nav-status">
+                <span class="status-indicator" id="apiStatus">
+                    <i class="fas fa-circle"></i> 离线
+                </span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 主内容区 -->
+    <main class="main-content">
+        <!-- 图像检测标签页 -->
+        <section id="imageTab" class="tab-content active">
+            <div class="content-grid">
+                <!-- 左侧：上传和参数 -->
+                <div class="upload-panel">
+                    <div class="panel-card">
+                        <h2><i class="fas fa-upload"></i> 图像上传</h2>
+                        
+                        <div class="upload-area" id="uploadArea">
+                            <i class="fas fa-cloud-upload-alt"></i>
+                            <p>点击或拖拽图像到此处</p>
+                            <span class="upload-hint">支持 JPG、PNG、BMP 格式</span>
+                            <input type="file" id="imageInput" accept="image/*" hidden>
+                        </div>
+
+                        <div class="preview-container" id="previewContainer" style="display: none;">
+                            <img id="previewImage" src="" alt="预览">
+                            <button class="btn btn-secondary btn-sm" id="clearImageBtn">
+                                <i class="fas fa-times"></i> 清除
+                            </button>
+                        </div>
+
+                        <div class="param-group">
+                            <h3><i class="fas fa-sliders-h"></i> 检测参数</h3>
+                            
+                            <div class="form-group">
+                                <label for="modelSelect">检测模型</label>
+                                <select id="modelSelect" class="form-control">
+                                    <option value="yolov8n">YOLOv8-Nano (快速)</option>
+                                    <option value="yolov8s">YOLOv8-Small</option>
+                                    <option value="yolov8m">YOLOv8-Medium</option>
+                                    <option value="yolov8l">YOLOv8-Large</option>
+                                    <option value="dino">DINO (高精度)</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="confThreshold">
+                                    置信度阈值: <span id="confValue">0.25</span>
+                                </label>
+                                <input type="range" id="confThreshold" class="form-range" 
+                                       min="0.1" max="0.9" step="0.05" value="0.25">
+                            </div>
+
+                            <div class="form-group">
+                                <label for="iouThreshold">
+                                    IOU阈值: <span id="iouValue">0.45</span>
+                                </label>
+                                <input type="range" id="iouThreshold" class="form-range" 
+                                       min="0.1" max="0.9" step="0.05" value="0.45">
+                            </div>
+                        </div>
+
+                        <button class="btn btn-primary btn-large" id="detectBtn" disabled>
+                            <i class="fas fa-search"></i> 开始检测
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 右侧：结果显示 -->
+                <div class="result-panel">
+                    <div class="panel-card">
+                        <h2><i class="fas fa-chart-bar"></i> 检测结果</h2>
+                        
+                        <div class="result-image-container" id="resultContainer">
+                            <div class="empty-state">
+                                <i class="fas fa-image"></i>
+                                <p>等待检测结果...</p>
+                            </div>
+                        </div>
+
+                        <div class="result-stats" id="resultStats" style="display: none;">
+                            <div class="stat-item">
+                                <span class="stat-label">检测对象</span>
+                                <span class="stat-value" id="objectCount">0</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">推理时间</span>
+                                <span class="stat-value" id="inferenceTime">0ms</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">图像尺寸</span>
+                                <span class="stat-value" id="imageSize">-</span>
+                            </div>
+                        </div>
+
+                        <div class="detection-list" id="detectionList" style="display: none;">
+                            <h3>检测详情</h3>
+                            <div class="detection-items" id="detectionItems"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 视频检测标签页 -->
+        <section id="videoTab" class="tab-content">
+            <div class="content-grid">
+                <div class="video-panel">
+                    <div class="panel-card">
+                        <h2><i class="fas fa-video"></i> 视频检测</h2>
+                        
+                        <div class="upload-area" id="videoUploadArea">
+                            <i class="fas fa-film"></i>
+                            <p>点击或拖拽视频到此处</p>
+                            <span class="upload-hint">支持 MP4、AVI、MOV 格式</span>
+                            <input type="file" id="videoInput" accept="video/*" hidden>
+                        </div>
+
+                        <div class="video-preview" id="videoPreview" style="display: none;">
+                            <video id="videoElement" controls></video>
+                            <div class="video-controls">
+                                <button class="btn btn-primary" id="processVideoBtn">
+                                    <i class="fas fa-play"></i> 开始处理
+                                </button>
+                                <button class="btn btn-secondary" id="clearVideoBtn">
+                                    <i class="fas fa-times"></i> 清除
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="progress-container" id="videoProgress" style="display: none;">
+                            <div class="progress-bar">
+                                <div class="progress-fill" id="progressFill"></div>
+                            </div>
+                            <p class="progress-text" id="progressText">处理中... 0%</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="video-result-panel">
+                    <div class="panel-card">
+                        <h2><i class="fas fa-chart-line"></i> 处理结果</h2>
+                        <div class="video-result-container" id="videoResultContainer">
+                            <div class="empty-state">
+                                <i class="fas fa-video"></i>
+                                <p>等待视频处理...</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 实时检测标签页 -->
+        <section id="realtimeTab" class="tab-content">
+            <div class="content-grid">
+                <div class="camera-panel">
+                    <div class="panel-card">
+                        <h2><i class="fas fa-camera"></i> 摄像头</h2>
+                        
+                        <div class="camera-container">
+                            <video id="cameraVideo" autoplay playsinline></video>
+                            <canvas id="cameraCanvas" style="display: none;"></canvas>
+                        </div>
+
+                        <div class="camera-controls">
+                            <button class="btn btn-success" id="startCameraBtn">
+                                <i class="fas fa-play"></i> 启动摄像头
+                            </button>
+                            <button class="btn btn-danger" id="stopCameraBtn" disabled>
+                                <i class="fas fa-stop"></i> 停止
+                            </button>
+                        </div>
+
+                        <div class="camera-stats" id="cameraStats" style="display: none;">
+                            <div class="stat-item">
+                                <span class="stat-label">FPS</span>
+                                <span class="stat-value" id="fpsValue">0</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">延迟</span>
+                                <span class="stat-value" id="latencyValue">0ms</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="realtime-result-panel">
+                    <div class="panel-card">
+                        <h2><i class="fas fa-bullseye"></i> 实时结果</h2>
+                        
+                        <div class="realtime-display">
+                            <canvas id="resultCanvas"></canvas>
+                        </div>
+
+                        <div class="realtime-detections" id="realtimeDetections">
+                            <h3>当前检测</h3>
+                            <div class="detection-count">
+                                检测对象: <span id="realtimeCount">0</span>
+                            </div>
+                            <div id="realtimeList"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 设置标签页 -->
+        <section id="settingsTab" class="tab-content">
+            <div class="settings-container">
+                <div class="panel-card">
+                    <h2><i class="fas fa-cog"></i> 系统设置</h2>
+                    
+                    <div class="settings-group">
+                        <h3>API配置</h3>
+                        <div class="form-group">
+                            <label for="apiUrl">REST API地址</label>
+                            <input type="text" id="apiUrl" class="form-control" 
+                                   value="http://localhost:8000" placeholder="http://localhost:8000">
+                        </div>
+                        <div class="form-group">
+                            <label for="wsUrl">WebSocket地址</label>
+                            <input type="text" id="wsUrl" class="form-control" 
+                                   value="ws://localhost:8001" placeholder="ws://localhost:8001">
+                        </div>
+                        <button class="btn btn-primary" id="testConnectionBtn">
+                            <i class="fas fa-plug"></i> 测试连接
+                        </button>
+                    </div>
+
+                    <div class="settings-group">
+                        <h3>显示选项</h3>
+                        <div class="form-check">
+                            <input type="checkbox" id="showLabels" checked>
+                            <label for="showLabels">显示标签</label>
+                        </div>
+                        <div class="form-check">
+                            <input type="checkbox" id="showConf" checked>
+                            <label for="showConf">显示置信度</label>
+                        </div>
+                        <div class="form-check">
+                            <input type="checkbox" id="showFps" checked>
+                            <label for="showFps">显示FPS</label>
+                        </div>
+                    </div>
+
+                    <div class="settings-group">
+                        <h3>关于</h3>
+                        <p>船舶组立工业视觉目标检测平台 v1.0.0</p>
+                        <p>支持YOLO、DINO等多种检测模型</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- 加载提示 -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-spinner">
+            <i class="fas fa-spinner fa-spin"></i>
+            <p>处理中...</p>
+        </div>
+    </div>
+
+    <!-- 通知消息 -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script src="app.js"></script>
+</body>
+</html>

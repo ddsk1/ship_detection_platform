@@ -1,0 +1,61 @@
+# YOLO船舶组立检测配置
+
+# 模型配置
+model:
+  name: yolov8
+  version: yolov8n
+  num_classes: 10
+  input_size: [640, 640]
+  confidence_threshold: 0.25
+  iou_threshold: 0.45
+  device: cuda
+  pretrained: true
+
+# 数据集配置
+dataset:
+  name: ship_parts
+  data_root: ./datasets/ship_parts
+  train_path: train
+  val_path: val
+  test_path: test
+  format: yolo
+  classes:
+    - weld  # 焊缝
+    - bolt  # 螺栓
+    - plate  # 钢板
+    - crack  # 裂纹
+    - defect  # 缺陷
+    - person  # 人员
+    - helmet  # 安全帽
+    - vest  # 安全背心
+    - gloves  # 手套
+    - tools  # 工具
+  image_size: [640, 640]
+  augmentation: true
+
+# 训练配置
+training:
+  epochs: 100
+  batch_size: 16
+  learning_rate: 0.01
+  optimizer: adam
+  scheduler: cosine
+  warmup_epochs: 3
+  weight_decay: 0.0005
+  save_dir: ./runs/train
+  save_period: 10
+  resume: false
+  distributed: false
+  num_workers: 8
+  mixed_precision: true
+
+# 推理配置
+inference:
+  source: image.jpg
+  output_dir: ./runs/detect
+  save_images: true
+  save_labels: true
+  show_results: false
+  line_thickness: 2
+  hide_labels: false
+  hide_conf: false

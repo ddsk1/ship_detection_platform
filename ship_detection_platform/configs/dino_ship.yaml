@@ -1,0 +1,30 @@
+# DINO船舶组立检测配置
+
+# 模型配置
+model:
+  name: dino
+  model_type: dinox
+  use_cloud_api: true
+  api_token: your_api_token_here
+  prompts:
+    - weld
+    - crack
+    - defect
+    - bolt
+    - plate
+  input_size: [800, 800]
+  confidence_threshold: 0.3
+  device: cuda
+
+# 数据集配置
+dataset:
+  name: ship_parts
+  data_root: ./datasets/ship_parts
+  format: coco
+
+# 推理配置
+inference:
+  source: image.jpg
+  output_dir: ./runs/detect_dino
+  save_images: true
+  save_labels: true
